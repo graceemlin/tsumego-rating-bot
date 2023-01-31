@@ -1,0 +1,4 @@
+data/
+geckodriver.log
+__pycache__/
+.env
