@@ -35,9 +35,13 @@ class System:
 
 
     def _save_history(self):
+        print(self.players)
+        print(self.history)
         self.history.append(copy.deepcopy(self.players))
         if len(self.history) > 10:
             self.history = self.history[1:]
+        print(self.players)
+        print(self.history)
 
     def save(self):
         if self.data_dir is None:
@@ -73,8 +77,14 @@ class System:
     def undo(self, num_commands=1):
         if len(self.history) < num_commands + 1:
             raise ValueError("No history")
-        self.players = self.history[len(self.history) - num_commands - 1]
+        print('not undoed')
+        print(self.players)
+        print(self.history)
+        self.players = copy.deepcopy(self.history[len(self.history) - num_commands - 1])
         self.history = self.history[:len(self.history) - num_commands]
+        print('undoed')
+        print(self.players)
+        print(self.history)
 
     def add_username(self, pid, username):
         self.username_map[pid] = username
