@@ -7,7 +7,7 @@ from dotenv import load_dotenv
 from trueskill_system import System
 from loader101 import Loader101
 
-DATA_DIR = "data"
+DATA_DIR = "ts"
 rs = System(DATA_DIR)
 loader = Loader101(DATA_DIR)
 
@@ -22,7 +22,7 @@ bot = Bot(";", intents=discord.Intents.all())
 async def add(ctx, *args):
     try:
         if len(args) > 3:
-            await ctx.send("Command failed; try !add username rating")
+            await ctx.send("Command failed; try ;add username rating")
         try:
             if len(args) == 1:
                 rs.add_player(args[0])
@@ -37,7 +37,7 @@ async def add(ctx, *args):
                         f"New user {args[0]} added successfully with rating {rs.get_rating(args[0])}"
                     )
                 except ValueError:
-                    await ctx.send("Command failed; try !add username rating")
+                    await ctx.send("Command failed; try ;add username rating")
         except KeyError:
             await ctx.send("Command failed; user already exists")
     except Exception as e:
@@ -50,7 +50,7 @@ async def add(ctx, *args):
 async def rate(ctx, *args):
     try:
         try:
-            if args[0][:-6] == "https://pk.101weiqi.com/pk/door/room/": 
+            if args[0][:-11] == "https://pk.101weiqi.com/pk/door/": 
                 names, ranks = loader.get_list(args[0])
             else:
                 names = []
@@ -66,8 +66,9 @@ async def rate(ctx, *args):
                     [(name + " " + str(rs.get_rating(name))) for name in names]
                 )
             )
-        except (KeyError, ValueError):
-            await ctx.send("Command failed; try !rate name1 name2 etc.")
+        except (KeyError, ValueError) as e:
+            print(e)
+            await ctx.send("Command failed; try ;rate name1 name2 etc.")
     except Exception as e:
         print(f"rate failure with args {args}")
         print(e)
@@ -80,7 +81,7 @@ async def rating(ctx, *args):
             for arg in args:
                 await ctx.send(f"{arg}: {rs.get_rating(arg)}")
         except KeyError:
-            await ctx.send("Command failed; try !rating name1 name2 etc.")
+            await ctx.send("Command failed; try ;rating name1 name2 etc.")
     except Exception as e:
         print(f"rating failure with args {args}")
         print(e)
@@ -99,9 +100,9 @@ async def undo(ctx, *args):
         await ctx.send("Failed to undo last command; not enough history saved")
 
 @bot.command()
-async def add101(ctx, *args):
+async def addnick(ctx, *args):
     try:
-        loader.add_username(args[0], args[1])
+        loader.add_nickname(args[0], args[1])
         await ctx.send(f"Linked {args[0]} to 101weiqi username {args[1]}")
     except Exception as e:
         print(e)
