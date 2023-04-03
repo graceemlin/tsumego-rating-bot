@@ -11,7 +11,7 @@ except FileNotFoundError:
 	scraped = {}
 
 
-with open("pks.txt", "r") as fo:
+with open("pksmarchupdated", "r") as fo:
 	games = fo.readlines()
 	games.reverse()
 

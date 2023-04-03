@@ -15,9 +15,8 @@ alias = {
 }
 
 results = pickle.load(open("scrape/lists.pkl", "rb"))
-with open("pks.txt", "r") as fo:
+with open("pksmarchupdated", "r") as fo:
 	games = fo.readlines()
-	games.reverse()
 
 for line in games:
 	url, date = line.split(' ')

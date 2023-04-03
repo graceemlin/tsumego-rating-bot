@@ -102,11 +102,20 @@ async def undo(ctx, *args):
 @bot.command()
 async def addnick(ctx, *args):
     try:
-        loader.add_nickname(args[0], args[1])
+        rs.add_nickname(args[0], args[1])
         await ctx.send(f"Linked {args[0]} to 101weiqi username {args[1]}")
     except Exception as e:
         print(e)
         await ctx.send("Command failed -- bot error")
+
+
+@bot.command()
+async def all(ctx):
+    d = sorted(list(rs.players.items()), key=lambda x: -(x[1].mu))
+    msg = ""
+    for (name, pl) in d:
+        msg += f"{name}: {round(pl.mu)}\n"
+    await ctx.send(msg)
 
 
 @bot.event

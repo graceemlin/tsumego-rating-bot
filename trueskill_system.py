@@ -73,14 +73,8 @@ class System:
     def undo(self, num_commands=1):
         if len(self.history) < num_commands + 1:
             raise ValueError("No history")
-        # print('not undoed')
-        # print(self.players)
-        # print(self.history)
         self.players = copy.deepcopy(self.history[len(self.history) - num_commands - 1])
         self.history = self.history[:len(self.history) - num_commands]
-        # print('undoed')
-        # print(self.players)
-        # print(self.history)
 
     def add_nickname(self, nick, name):
         self.nickname_map[nick] = name

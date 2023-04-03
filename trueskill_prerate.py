@@ -1,6 +1,7 @@
 from trueskill_system import System
 import pickle
 from datetime import datetime
+import time
 
 s = System('ts')
 start_date = datetime.strptime("2022-09-08", "%Y-%m-%d")
@@ -30,9 +31,9 @@ def convert_to_ranks(recordList):
     return list(map(lambda x: x[0], sorted_records)), ranks
 
 results = pickle.load(open("scrape/lists.pkl", "rb"))
-with open("pks.txt", "r") as fo:
+with open("pksmarchupdated", "r") as fo:
 	games = fo.readlines()
-	games.reverse()
+	# games.reverse()
 
 for line in games:
 	url, date = line.split(' ')
@@ -40,8 +41,12 @@ for line in games:
 	print(sorted(list(s.players.items()), key=lambda x: -x[1].mu))
 	try:
 		result_list = results[url]
-		result_list = [[alias[x[0]] if x[0] in alias.keys() else x[0], int(x[1]), int(x[2])] for x in result_list]
-		names, ranks = convert_to_ranks(result_list)
+		if isinstance(result_list, tuple):
+			names, ranks = result_list
+			names = [alias[x] if x in alias.keys() else x for x in names]
+		else:
+			result_list = [[alias[x[0]] if x[0] in alias.keys() else x[0], int(x[1]), int(x[2])] for x in result_list]
+			names, ranks = convert_to_ranks(result_list)
 	except KeyError:
 		continue
 	while True:
@@ -53,7 +58,7 @@ for line in games:
 			# z = input(f"Enter username for {e}: ")
 			# loader.add_username(str(e)[1:-1], str(e)[1:-1])
 			s.add_player(str(e)[1:-1])
-			s.add_nick(str(e)[1:-1], str(e)[1:-1])
+			# s.add_nickname(str(e)[1:-1], str(e)[1:-1])
 			s.save()
 	# day = (datetime.strptime(date, "%Y-%m-%d\n") - start_date).days
 	# best = [result_list[0]]
