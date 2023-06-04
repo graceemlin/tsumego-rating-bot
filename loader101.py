@@ -10,18 +10,6 @@ class Loader101:
     def __init__(self, data_dir=None):
         self.browser = webdriver.Firefox()
         self.data_dir = data_dir
-        # if data_dir is None:
-        #     self.username_map = {}
-        # else:
-        #     try:
-        #         self.username_map = pickle.load(open(f"{data_dir}/username_map.pkl", "rb"))
-        #     except FileNotFoundError:
-        #         self.username_map = {}
-
-    # def add_username(self, id_bot, id_101):
-    #     self.username_map[id_101] = id_bot
-    #     if self.data_dir is not None:
-    #         pickle.dump(self.username_map, open(f"{self.data_dir}/username_map.pkl", "wb"))
 
     def get_list(self, url):
         self.browser.get(url)

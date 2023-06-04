@@ -3,13 +3,6 @@ import os
 import pickle
 import copy
 
-# env = TrueSkill(mu=1500, sigma=400, beta=200, draw_probability=0.1)
-
-# r1 = env.Rating()
-# r2 = env.Rating()
-# r3 = env.Rating()
-# rated_groups = env.rate([(r1,), (r2,), (r3,)], ranks=[0,1,2])
-
 
 class System:
     def __init__(self, data_dir=None):
@@ -56,7 +49,7 @@ class System:
         self._save_history()
 
     def rate(self, names, ranks=None):
-        names = [self.nickname_map[name] for name in names]
+        names = [(self.nickname_map[name] if self.nickname_map[name] in self.players.keys() else name) for name in names]
         if ranks is None:
             ranks = [i for i in range(len(names))]
         new_ratings = self.env.rate(
@@ -68,7 +61,8 @@ class System:
         self._save_history()
 
     def get_rating(self, name):
-        return round(self.players[self.nickname_map[name]].mu)
+        name = self.nickname_map[name] if self.nickname_map[name] in self.players.keys() else name
+        return round(self.players[name].mu)
 
     def undo(self, num_commands=1):
         if len(self.history) < num_commands + 1:
