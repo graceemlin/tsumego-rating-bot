@@ -1,32 +1,36 @@
-from loader101 import Loader101
 import pickle
+
 from tqdm import tqdm
 
-DATA_DIR = "scrape"
-loader = Loader101(DATA_DIR)
+from loader101 import Loader101
 
-try:
-    scraped = pickle.load(open(f"{DATA_DIR}/lists.pkl", "rb"))
-except FileNotFoundError:
-    scraped = {}
+DATA_DIR = "scrape"
 
 
 def scrape_records(file_name):
-    with open(file_name, "r") as fo:
+    loader = Loader101(DATA_DIR)
+    try:
+        with open(f"{DATA_DIR}/lists.pkl", "rb") as handle:
+            scraped = pickle.load(handle)
+    except FileNotFoundError:
+        scraped = {}
+
+    with open(file_name, encoding="utf-8") as fo:
         games = fo.readlines()
         games.reverse()
 
     for line in tqdm(games):
-        url, date = line.split(' ')
+        url, _ = line.split(" ")
         print(url)
-        if url in scraped.keys():
+        if url in scraped:
             continue
         try:
             record_list = loader.get_list(url)
         except FileNotFoundError:
             continue
         scraped[url] = record_list
-        pickle.dump(scraped, open(f"{DATA_DIR}/lists.pkl", "wb"))
+        with open(f"{DATA_DIR}/lists.pkl", "wb") as handle:
+            pickle.dump(scraped, handle)
 
 
 if __name__ == "__main__":
