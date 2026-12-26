@@ -81,15 +81,30 @@ def _chunk_lines(
     return chunks
 
 
-def create_bot(rs: System, loader: Loader101) -> commands.Bot:
+class RatingBot(commands.Bot):
+    """Discord bot that closes its room loader on shutdown."""
+
+    def __init__(self, loader: Loader101, intents: discord.Intents) -> None:
+        super().__init__(
+            command_prefix=";",
+            intents=intents,
+            allowed_mentions=discord.AllowedMentions.none(),
+        )
+        self.loader = loader
+
+    async def close(self) -> None:
+        """Closes the Discord client and the room loader."""
+        try:
+            await super().close()
+        finally:
+            await self.loader.aclose()
+
+
+def create_bot(rs: System, loader: Loader101) -> RatingBot:
     """Creates and configures the Discord bot without starting it."""
     intents = discord.Intents.default()
     intents.message_content = True
-    bot = commands.Bot(
-        ";",
-        intents=intents,
-        allowed_mentions=discord.AllowedMentions.none(),
-    )
+    bot = RatingBot(loader=loader, intents=intents)
 
     @bot.command(name="add")
     async def add(ctx: commands.Context[Any], *args: str) -> None:
@@ -130,7 +145,7 @@ def create_bot(rs: System, loader: Loader101) -> commands.Bot:
                 if len(args) != 1:
                     await ctx.send(_RATE_USAGE)
                     return
-                names, ranks = loader.get_list(args[0])
+                names, ranks = await loader.fetch_list(args[0])
             else:
                 names = []
                 ranks = []
@@ -227,7 +242,10 @@ def main() -> None:
     rs = System(DATA_DIR)
     loader = Loader101(DATA_DIR)
     bot = create_bot(rs, loader)
-    bot.run(token)
+    try:
+        bot.run(token)
+    finally:
+        loader.close()
 
 
 if __name__ == "__main__":

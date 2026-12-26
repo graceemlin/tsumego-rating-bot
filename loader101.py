@@ -2,9 +2,13 @@
 
 from __future__ import annotations
 
+import asyncio
+import threading
 import time
 from collections.abc import Callable
 from collections.abc import Sequence
+from concurrent.futures import Future
+from concurrent.futures import ThreadPoolExecutor
 from typing import Protocol
 
 from selenium import webdriver
@@ -15,6 +19,8 @@ _WIN_LOSS_CLASS = "sc-fIavCj.hgGkLI"
 _MAX_ATTEMPTS = 15
 _POLL_DELAY_SECONDS = 0.5
 _SCORE_MISMATCH = "Win/loss count does not match player count."
+
+RoomResult = tuple[list[str], list[int]]
 
 
 class _Element(Protocol):
@@ -49,7 +55,7 @@ def _rank_key(record: Sequence[str | int]) -> tuple[int, int]:
 
 
 class Loader101:
-    """Loads and ranks player results from a 101weiqi room page."""
+    """Loads and ranks player results on a dedicated WebDriver thread."""
 
     def __init__(
         self,
@@ -57,14 +63,25 @@ class Loader101:
         browser_factory: Callable[[], _Browser] | None = None,
         sleep: Callable[[float], None] = time.sleep,
     ) -> None:
-        factory = browser_factory or _default_browser
-        self.browser = factory()
+        self._browser_factory = browser_factory or _default_browser
+        self.browser: _Browser | None = None
         self.data_dir = data_dir
         self._sleep = sleep
+        self._lock = threading.Lock()
+        self._executor = ThreadPoolExecutor(
+            max_workers=1,
+            thread_name_prefix="loader101",
+        )
+        self._started = False
+        self._closed = False
 
-    def get_list(self, url: str) -> tuple[list[str], list[int]]:
-        """Fetches a room scoreboard and returns sorted names and ranks."""
-        browser = self.browser
+    def _get_browser(self) -> _Browser:
+        if self.browser is None:
+            self.browser = self._browser_factory()
+        return self.browser
+
+    def _get_list_sync(self, url: str) -> RoomResult:
+        browser = self._get_browser()
         browser.get(url)
         name_list: Sequence[_Element] = []
         attempts = 0
@@ -88,10 +105,64 @@ class Loader101:
             record_list.append([element.text, wins, losses])
         return self.convert_to_ranks(record_list)
 
+    def get_list(self, url: str) -> RoomResult:
+        """Fetches a room scoreboard synchronously on the worker thread."""
+        with self._lock:
+            if self._closed:
+                raise RuntimeError("Loader is closed.")
+            self._started = True
+            future = self._executor.submit(self._get_list_sync, url)
+        return future.result()
+
+    async def fetch_list(self, url: str) -> RoomResult:
+        """Fetches a room scoreboard asynchronously."""
+        with self._lock:
+            if self._closed:
+                raise RuntimeError("Loader is closed.")
+            self._started = True
+            loop = asyncio.get_running_loop()
+            future = loop.run_in_executor(
+                self._executor, self._get_list_sync, url
+            )
+        return await future
+
+    def _close_browser(self) -> None:
+        browser = self.browser
+        self.browser = None
+        if browser is not None:
+            browser.quit()
+
+    def _schedule_close(self) -> Future[None] | None:
+        with self._lock:
+            if self._closed:
+                return None
+            self._closed = True
+            if not self._started:
+                return None
+            return self._executor.submit(self._close_browser)
+
+    def close(self) -> None:
+        """Closes the browser on its worker thread."""
+        future = self._schedule_close()
+        try:
+            if future is not None:
+                future.result()
+        finally:
+            self._executor.shutdown(wait=True)
+
+    async def aclose(self) -> None:
+        """Closes the browser asynchronously on its worker thread."""
+        future = self._schedule_close()
+        try:
+            if future is not None:
+                await asyncio.wrap_future(future)
+        finally:
+            await asyncio.to_thread(self._executor.shutdown, wait=True)
+
     def convert_to_ranks(
         self,
         record_list: Sequence[Sequence[str | int]],
-    ) -> tuple[list[str], list[int]]:
+    ) -> RoomResult:
         """Orders records by wins and losses and assigns dense ranks."""
         sorted_records = sorted(record_list, key=_rank_key)
         ranks: list[int] = []
