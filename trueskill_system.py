@@ -57,7 +57,7 @@ class System:
             ranks=ranks
         )
         for i in range(len(new_ratings)):
-        	self.players[names[i]] = new_ratings[i][0]
+            self.players[names[i]] = new_ratings[i][0]
         self._save_history()
 
     def get_rating(self, name):
@@ -73,4 +73,3 @@ class System:
     def add_nickname(self, nick, name):
         self.nickname_map[nick] = name
         self._save_history()
-

@@ -50,7 +50,7 @@ async def add(ctx, *args):
 async def rate(ctx, *args):
     try:
         try:
-            if args[0][:-11] == "https://pk.101weiqi.com/pk/door/": 
+            if args[0][:-11] == "https://pk.101weiqi.com/pk/door/":
                 names, ranks = loader.get_list(args[0])
             else:
                 names = []
