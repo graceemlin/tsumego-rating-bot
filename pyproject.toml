@@ -1,0 +1,121 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tsumego-rating-bot"
+version = "0.1.0"
+description = "Discord bot that computes TrueSkill ratings for 101weiqi tsumego battles."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "discord.py>=2.3",
+    "python-dotenv>=1.0",
+    "selenium>=4.10",
+    "trueskill>=0.4.5",
+]
+
+[project.optional-dependencies]
+scripts = [
+    "tqdm>=4.60",
+]
+dev = [
+    "mypy>=1.8",
+    "pytest>=8.0",
+    "ruff>=0.4",
+]
+
+[tool.setuptools]
+py-modules = [
+    "bot",
+    "loader101",
+    "migrate_state",
+    "trueskill_system",
+]
+
+[tool.ruff]
+line-length = 80
+target-version = "py310"
+
+[tool.ruff.lint]
+select = [
+    "E",
+    "W",
+    "F",
+    "I",
+    "N",
+    "D",
+    "UP",
+    "B",
+    "SIM",
+    "RET",
+    "RUF",
+]
+ignore = [
+    "D105",
+    "D107",
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["D103"]
+"prerate.py" = ["D", "N"]
+"scrape.py" = ["D", "N"]
+"trueskill_prerate.py" = ["D", "N"]
+"whr_prerate.py" = ["D", "N"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.isort]
+force-single-line = true
+order-by-type = false
+known-first-party = [
+    "bot",
+    "loader101",
+    "migrate_state",
+    "prerate",
+    "scrape",
+    "trueskill_prerate",
+    "trueskill_system",
+    "whr_prerate",
+]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+line-ending = "lf"
+
+[tool.mypy]
+python_version = "3.10"
+strict = true
+warn_unreachable = true
+warn_unused_ignores = true
+disallow_untyped_decorators = false
+exclude = [
+    "^prerate\\.py$",
+    "^scrape\\.py$",
+    "^trueskill_prerate\\.py$",
+    "^whr_prerate\\.py$",
+]
+
+[[tool.mypy.overrides]]
+module = [
+    "discord",
+    "discord.*",
+    "dotenv",
+    "dotenv.*",
+    "selenium",
+    "selenium.*",
+    "tqdm",
+    "tqdm.*",
+    "trueskill",
+    "trueskill.*",
+    "whr",
+    "whr.*",
+]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+addopts = "-ra"
