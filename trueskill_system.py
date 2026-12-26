@@ -1,4 +1,5 @@
 from trueskill import TrueSkill
+import math
 import os
 import pickle
 import copy
@@ -41,15 +42,21 @@ class System:
         pickle.dump(self.history, open(f"{self.data_dir}/history.pkl", "wb"))
         pickle.dump(self.nickname_map, open(f"{self.data_dir}/nickname_map.pkl", "wb"))
 
+    def _resolve_name(self, name):
+        mapped = self.nickname_map.get(name, name)
+        return mapped if mapped in self.players else name
+
     def add_player(self, name, r0=1500):
-        if name in self.players.keys():
+        if not math.isfinite(r0):
+            raise ValueError("Initial rating must be finite.")
+        if name in self.players:
             raise KeyError(f"{name} already exists")
         self.players[name] = self.env.Rating(mu=r0)
         self.nickname_map[name] = name
         self._save_history()
 
     def rate(self, names, ranks=None):
-        names = [(self.nickname_map[name] if self.nickname_map[name] in self.players.keys() else name) for name in names]
+        names = [self._resolve_name(name) for name in names]
         if ranks is None:
             ranks = [i for i in range(len(names))]
         new_ratings = self.env.rate(
@@ -61,10 +68,12 @@ class System:
         self._save_history()
 
     def get_rating(self, name):
-        name = self.nickname_map[name] if self.nickname_map[name] in self.players.keys() else name
-        return round(self.players[name].mu)
+        resolved = self._resolve_name(name)
+        return round(self.players[resolved].mu)
 
     def undo(self, num_commands=1):
+        if num_commands < 1:
+            raise ValueError("num_commands must be at least 1.")
         if len(self.history) < num_commands + 1:
             raise ValueError("No history")
         self.players = copy.deepcopy(self.history[len(self.history) - num_commands - 1])
