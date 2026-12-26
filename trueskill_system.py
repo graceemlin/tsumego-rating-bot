@@ -43,7 +43,7 @@ class System:
 
     def add_player(self, name, r0=1500):
         if name in self.players.keys():
-            raise KeyError("{name} already exists")
+            raise KeyError(f"{name} already exists")
         self.players[name] = self.env.Rating(mu=r0)
         self.nickname_map[name] = name
         self._save_history()

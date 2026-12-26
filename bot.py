@@ -41,6 +41,7 @@ def create_bot(rs: System, loader: Loader101) -> commands.Bot:
                 if len(args) == 2:
                     try:
                         rs.add_player(args[0], float(args[1]))
+                        rs.save()
                         await ctx.send(
                             f"New user {args[0]} added successfully with rating {rs.get_rating(args[0])}"
                         )
@@ -114,6 +115,7 @@ def create_bot(rs: System, loader: Loader101) -> commands.Bot:
     async def addnick(ctx: commands.Context[Any], *args: str) -> None:
         try:
             rs.add_nickname(args[0], args[1])
+            rs.save()
             await ctx.send(f"Linked {args[0]} to 101weiqi username {args[1]}")
         except Exception as e:
             print(e)
