@@ -18,7 +18,13 @@ DATA_DIR = "ts"
 
 def create_bot(rs: System, loader: Loader101) -> commands.Bot:
     """Creates and configures the Discord bot without starting it."""
-    bot = commands.Bot(";", intents=discord.Intents.all())
+    intents = discord.Intents.default()
+    intents.message_content = True
+    bot = commands.Bot(
+        ";",
+        intents=intents,
+        allowed_mentions=discord.AllowedMentions.none(),
+    )
 
     @bot.command()
     async def add(ctx: commands.Context[Any], *args: str) -> None:
