@@ -30,6 +30,7 @@ py-modules = [
     "bot",
     "loader101",
     "migrate_state",
+    "state_io",
     "trueskill_system",
 ]
 
@@ -75,6 +76,7 @@ known-first-party = [
     "migrate_state",
     "prerate",
     "scrape",
+    "state_io",
     "trueskill_prerate",
     "trueskill_system",
     "whr_prerate",

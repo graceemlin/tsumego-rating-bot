@@ -2,12 +2,10 @@
 
 from __future__ import annotations
 
-import contextlib
 import copy
 import json
 import math
 import os
-import tempfile
 from collections.abc import Mapping
 from collections.abc import Sequence
 from pathlib import Path
@@ -16,9 +14,11 @@ from typing import TypedDict
 from trueskill import Rating
 from trueskill import TrueSkill
 
-STATE_FILENAME = "state.json"
-LEGACY_FILENAMES = ("players.pkl", "history.pkl", "nickname_map.pkl")
-STATE_VERSION = 1
+import state_io
+from state_io import LEGACY_FILENAMES as LEGACY_FILENAMES
+from state_io import STATE_FILENAME as STATE_FILENAME
+from state_io import STATE_VERSION as STATE_VERSION
+
 MAX_HISTORY = 10
 
 
@@ -54,37 +54,6 @@ def _serialize_players(
         name: {"mu": float(rating.mu), "sigma": float(rating.sigma)}
         for name, rating in players.items()
     }
-
-
-def _write_json_atomic(target: Path, payload: Mapping[str, object]) -> None:
-    os.makedirs(target.parent, exist_ok=True)
-    tmp_path: Path | None = None
-    try:
-        with tempfile.NamedTemporaryFile(
-            mode="w",
-            encoding="utf-8",
-            dir=target.parent,
-            prefix=f".{target.name}.",
-            suffix=".tmp",
-            delete=False,
-        ) as handle:
-            tmp_path = Path(handle.name)
-            json.dump(
-                payload,
-                handle,
-                indent=2,
-                sort_keys=True,
-                allow_nan=False,
-            )
-            handle.write("\n")
-            handle.flush()
-            os.fsync(handle.fileno())
-        os.replace(tmp_path, target)
-    except BaseException:
-        if tmp_path is not None:
-            with contextlib.suppress(OSError):
-                tmp_path.unlink()
-        raise
 
 
 class System:
@@ -186,7 +155,7 @@ class System:
             "nickname_map": dict(self.nickname_map),
             "history": history_payload,
         }
-        _write_json_atomic(self.data_dir / STATE_FILENAME, payload)
+        state_io.write_json_atomic(self.data_dir / STATE_FILENAME, payload)
 
     def _resolve_name(self, name: str) -> str:
         mapped = self.nickname_map.get(name, name)

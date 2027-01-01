@@ -79,6 +79,6 @@ python3 migrate_state.py ts
 pip install ".[dev]"
 ruff check .
 ruff format --check --diff .
-mypy bot.py loader101.py trueskill_system.py migrate_state.py
+mypy bot.py loader101.py trueskill_system.py migrate_state.py state_io.py
 pytest
 ```

@@ -29,6 +29,6 @@ jobs:
       - name: Run ruff format check
         run: ruff format --check --diff .
       - name: Run mypy
-        run: mypy bot.py loader101.py trueskill_system.py migrate_state.py
+        run: mypy bot.py loader101.py trueskill_system.py migrate_state.py state_io.py
       - name: Run pytest
         run: pytest

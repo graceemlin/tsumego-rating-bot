@@ -3,22 +3,20 @@
 from __future__ import annotations
 
 import argparse
-import contextlib
-import json
 import math
-import os
 import pickle
 import sys
-import tempfile
 from collections.abc import Mapping
 from collections.abc import Sequence
 from pathlib import Path
 
-STATE_VERSION = 1
-STATE_FILENAME = "state.json"
-PLAYERS_FILENAME = "players.pkl"
-HISTORY_FILENAME = "history.pkl"
-NICKNAME_FILENAME = "nickname_map.pkl"
+import state_io
+from state_io import HISTORY_FILENAME as HISTORY_FILENAME
+from state_io import NICKNAME_FILENAME as NICKNAME_FILENAME
+from state_io import PLAYERS_FILENAME as PLAYERS_FILENAME
+from state_io import STATE_FILENAME as STATE_FILENAME
+from state_io import STATE_VERSION as STATE_VERSION
+
 _ALLOWED_GLOBAL = ("trueskill", "Rating")
 
 
@@ -136,37 +134,6 @@ def _convert_history(
     return snapshots
 
 
-def _write_json_atomic(target: Path, payload: Mapping[str, object]) -> None:
-    os.makedirs(target.parent, exist_ok=True)
-    tmp_path: Path | None = None
-    try:
-        with tempfile.NamedTemporaryFile(
-            mode="w",
-            encoding="utf-8",
-            dir=target.parent,
-            prefix=f".{target.name}.",
-            suffix=".tmp",
-            delete=False,
-        ) as handle:
-            tmp_path = Path(handle.name)
-            json.dump(
-                payload,
-                handle,
-                indent=2,
-                sort_keys=True,
-                allow_nan=False,
-            )
-            handle.write("\n")
-            handle.flush()
-            os.fsync(handle.fileno())
-        os.replace(tmp_path, target)
-    except BaseException:
-        if tmp_path is not None:
-            with contextlib.suppress(OSError):
-                tmp_path.unlink()
-        raise
-
-
 def migrate_directory(data_dir: Path, *, force: bool = False) -> Path:
     """Converts trusted legacy pickle files in data_dir into state.json."""
     state_path = data_dir / STATE_FILENAME
@@ -198,7 +165,7 @@ def migrate_directory(data_dir: Path, *, force: bool = False) -> Path:
         "nickname_map": nickname_map,
         "history": history,
     }
-    _write_json_atomic(state_path, payload)
+    state_io.write_json_atomic(state_path, payload)
     return state_path
 
 
