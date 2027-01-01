@@ -268,17 +268,18 @@ def test_rate_url_validation_and_all_chunking() -> None:
         await _get_callback(empty_bot, "all")(empty_ctx)
         assert empty_ctx.sent == ["No players recorded."]
 
+        big_names = [f"player_{idx:02d}_" + "x" * 90 for idx in range(25)]
         big_system = System()
-        for idx in range(250):
-            big_system.add_player(f"player_{idx:03d}_name", 1000 + idx)
+        for idx, name in enumerate(big_names):
+            big_system.add_player(name, 1000 + idx)
         big_bot = bot_module.create_bot(big_system, loader)
         big_ctx = FakeContext()
         await _get_callback(big_bot, "all")(big_ctx)
         assert len(big_ctx.sent) > 1
         assert all(len(chunk) <= 2000 for chunk in big_ctx.sent)
         joined = "\n".join(big_ctx.sent)
-        assert "player_249_name: 1249" in joined
-        assert "player_000_name: 1000" in joined
+        assert f"{big_names[-1]}: 1024" in joined
+        assert f"{big_names[0]}: 1000" in joined
 
         long_name_system = System()
         long_name_system.add_player("x" * 2050, 1500)

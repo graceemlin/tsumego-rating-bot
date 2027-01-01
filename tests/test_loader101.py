@@ -32,12 +32,10 @@ class FakeBrowser:
         *,
         gate: threading.Event | None = None,
         entered: threading.Event | None = None,
-        delay: float = 0.0,
     ) -> None:
         self.pages = pages
         self.gate = gate
         self.entered = entered
-        self.delay = delay
         self.current_url = ""
         self.poll_index: dict[str, int] = {}
         self.last_index: dict[str, int] = {}
@@ -57,8 +55,6 @@ class FakeBrowser:
                 self.entered.set()
             if self.gate is not None:
                 self.gate.wait(timeout=2.0)
-            if self.delay:
-                time.sleep(self.delay)
         finally:
             self.active -= 1
 
