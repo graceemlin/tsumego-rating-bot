@@ -54,6 +54,28 @@ def test_rate_and_nickname_resolution() -> None:
     assert str(exc_info.value)[1:-1] == "dangling"
 
 
+def test_rate_rejects_duplicate_resolved_players() -> None:
+    system = System()
+    system.add_player("alice", 1500)
+    system.add_player("bob", 1500)
+    system.add_nickname("ali", "alice")
+    history_before = len(system.history)
+    alice_before = system.players["alice"]
+    bob_before = system.players["bob"]
+
+    cases = (
+        (["alice", "alice"], [1, 2]),
+        (["alice", "ali"], [1, 2]),
+        (["ali", "bob", "alice"], [1, 2, 3]),
+    )
+    for names, ranks in cases:
+        with pytest.raises(ValueError, match=r"Duplicate.*alice"):
+            system.rate(names, ranks)
+        assert system.players["alice"] is alice_before
+        assert system.players["bob"] is bob_before
+        assert len(system.history) == history_before
+
+
 def test_undo_validation_nickname_restore_and_cap() -> None:
     system = System()
     system.add_player("alice")

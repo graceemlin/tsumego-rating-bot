@@ -209,6 +209,11 @@ class System:
     ) -> None:
         """Updates ratings for players using optional tie-aware ranks."""
         resolved = [self._resolve_name(name) for name in names]
+        seen: set[str] = set()
+        for name in resolved:
+            if name in seen:
+                raise ValueError(f"Duplicate player: {name!r}")
+            seen.add(name)
         rank_list = list(range(len(resolved))) if ranks is None else list(ranks)
         groups = [(self.players[name],) for name in resolved]
         new_ratings = self.env.rate(groups, ranks=rank_list)
