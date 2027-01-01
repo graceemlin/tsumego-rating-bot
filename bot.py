@@ -173,8 +173,9 @@ def create_bot(rs: System, loader: Loader101) -> RatingBot:
             await ctx.send(_RATING_USAGE)
             return
         try:
-            for arg in args:
-                await ctx.send(f"{arg}: {rs.get_rating(arg)}")
+            lines = [f"{arg}: {rs.get_rating(arg)}" for arg in args]
+            for chunk in _chunk_lines(lines):
+                await ctx.send(chunk)
         except KeyError:
             await ctx.send(_RATING_USAGE)
         except Exception as exc:
@@ -197,6 +198,10 @@ def create_bot(rs: System, loader: Loader101) -> RatingBot:
             await ctx.send(f"Undid {count} {word}.")
         except ValueError:
             await ctx.send(_UNDO_ERROR)
+        except Exception as exc:
+            print(f"undo failure with args {args}")
+            print(exc)
+            await ctx.send("Command failed -- bot internal error")
 
     @bot.command(name="addnick")
     async def addnick(ctx: commands.Context[Any], *args: str) -> None:
@@ -210,7 +215,7 @@ def create_bot(rs: System, loader: Loader101) -> RatingBot:
             await ctx.send(f"Linked {args[0]} to 101weiqi username {args[1]}")
         except Exception as exc:
             print(exc)
-            await ctx.send("Command failed -- bot error")
+            await ctx.send("Command failed -- bot internal error")
 
     @bot.command(name="all")
     async def all_ratings(ctx: commands.Context[Any]) -> None:

@@ -289,3 +289,52 @@ def test_rate_url_validation_and_all_chunking() -> None:
         assert all(len(chunk) <= 2000 for chunk in long_ctx.sent)
 
     asyncio.run(run())
+
+
+def test_rating_undo_and_addnick_error_replies(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    async def run() -> None:
+        system = System()
+        system.add_player("alice", 1600)
+        system.add_player("bob", 1500)
+        system.add_nickname("ali", "alice")
+        loader = FakeLoader(([], []))
+        bot = bot_module.create_bot(system, loader)
+        rating = _get_callback(bot, "rating")
+        undo = _get_callback(bot, "undo")
+        addnick = _get_callback(bot, "addnick")
+
+        ctx = FakeContext()
+        await rating(ctx, "ali", "ghost")
+        assert ctx.sent == ["Command failed; try ;rating name1 name2 etc."]
+
+        ctx.sent.clear()
+        await rating(ctx, "ali", "bob")
+        assert ctx.sent == ["ali: 1600\nbob: 1500"]
+
+        long_names = [f"r_{idx}_" + "x" * 700 for idx in range(3)]
+        for name in long_names:
+            system.add_player(name, 1500)
+        ctx.sent.clear()
+        await rating(ctx, *long_names)
+        assert len(ctx.sent) == 2
+        assert all(len(chunk) <= 2000 for chunk in ctx.sent)
+        joined = "\n".join(ctx.sent)
+        assert f"{long_names[0]}: 1500" in joined
+        assert f"{long_names[-1]}: 1500" in joined
+
+        def fail_save() -> None:
+            raise OSError("disk full")
+
+        monkeypatch.setattr(system, "save", fail_save)
+
+        ctx.sent.clear()
+        await undo(ctx)
+        assert ctx.sent == ["Command failed -- bot internal error"]
+
+        ctx.sent.clear()
+        await addnick(ctx, "bobby", "bob")
+        assert ctx.sent == ["Command failed -- bot internal error"]
+
+    asyncio.run(run())
